@@ -1,0 +1,50 @@
+# Nom du projet Compose : fixe le préfixe des ressources créées
+# (réseaux tp5_frontend et tp5_backend, volume tp5_pgdata,
+# conteneurs tp5-flask_api-1 et tp5-postgres_db-1).
+name: tp5
+
+services:
+  flask_api:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./logs:/app/logs
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: students_db
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  postgres_db:
+    image: postgres:15
+    # Port PostgreSQL volontairement NON publié sur l'hôte (segmentation).
+    # À décommenter uniquement pour une expérience ponctuelle depuis l'hôte,
+    # en le liant à 127.0.0.1 pour ne pas exposer la base au réseau local.
+    # ports:
+    #   - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: students_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d students_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+volumes:
+  pgdata:
+
+networks:
+  frontend:
+  backend:
